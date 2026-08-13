@@ -69,11 +69,18 @@ Any PCB routing change that affects the nRF24 SPI bus, CE/CSN, or LEDs must be r
 - Firmware pin map in `Config.h` aligns with schematic net names.
 - BOM components are sourced from standard distributors.
 
-**Requires hardware validation:**
+**Verified on hardware:**
 
-- PCB fabrication and assembly from the current Gerber export.
-- nRF24L01+ SPI communication on the production board.
-- USB-C enumeration and CDC serial on the production board.
+- PCB fabricated and assembled from the current Gerber export.
+- Board brought up and confirmed working on the bench, covering nRF24L01+ SPI
+  communication and USB-C enumeration with CDC serial.
+
+Bench results are not yet written into this repository. Until measured values
+and conditions are recorded here, the hardware behaviour above is attested but
+not reproducible from the repo alone.
+
+**Still requires characterisation:**
+
 - RF range and reliability testing with production antennas.
 - Thermal behavior under sustained TX/RX workloads.
 - ESD and EMC compliance if applicable to the deployment environment.
