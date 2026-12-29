@@ -30,6 +30,8 @@ If auth is required and the token is missing or wrong, commands return:
 {"ok":false,"cmd":"status","data":{},"error":{"code":"auth_required","message":"valid auth token required"}}
 ```
 
+The token protects commands only. Live events (received nRF24 and LoRa packets, `lora_tx`, status) go to every connected WebSocket and BLE client, also without a token. To keep packets off the air interfaces, switch off `rf_to_wifi` and `rf_to_ble`.
+
 ## Operational Guidance
 
 - Do not expose the AP, HTTP, WebSocket, or BLE command surfaces to untrusted networks.
