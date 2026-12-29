@@ -16,7 +16,7 @@ cd Firmware/ESP32_RFLINK
 pio run -e v2_node1 -e v2_node2 -e node1 -e node2
 ```
 
-The second app slot on V2 leaves room for updates over the air; the firmware does not offer them yet. Library versions are fixed in `platformio.ini`.
+The second app slot on V2 leaves room for updates over the air; the firmware does not offer them yet. Platform and library versions are fixed in `platformio.ini`.
 
 ## Modules
 
