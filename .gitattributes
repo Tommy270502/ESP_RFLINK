@@ -16,3 +16,6 @@
 *.py text eol=lf
 *.h text eol=lf
 *.cpp text eol=lf
+
+# Order files stay byte for byte as exported, so manifest.json can prove them
+hardware/v2/production/jlcpcb_*/** -text

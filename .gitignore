@@ -37,3 +37,10 @@ reports/
 
 # Local Claude permissions
 .claude/settings.local.json
+
+# Reports written next to the board by the KiCad tools
+*_drc_violations.json
+
+# KiCad call lists, written by the scripts next to them for this computer
+hardware/v2/tools/0*_*.json
+hardware/v2/tools/0*_*.json.nets

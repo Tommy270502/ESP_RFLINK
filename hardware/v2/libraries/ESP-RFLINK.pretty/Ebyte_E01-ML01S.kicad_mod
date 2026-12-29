@@ -1,0 +1,108 @@
+(footprint "Ebyte_E01-ML01S"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "Ebyte E01-ML01S, antenna end at the top (last 4.4 mm), user manual section 3")
+  (tags "RF module")
+
+  (property "Reference" "REF**" (at 0 -1.27 0)
+    (layer "F.SilkS")
+    (uuid "c8ddbed9-8f6f-452f-b837-6d3407af48d8")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "Ebyte_E01-ML01S" (at 0 1.27 0)
+    (layer "F.Fab")
+    (uuid "47a902df-2cb6-4c50-b3d5-cb4a22569c7e")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "c11ae4ca-463d-4eb4-91c5-871c658d64b0")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -6.3 -9.8)
+    (end 6.3 10.35)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "321ec734-b051-4ce9-afa9-574949d6c800")
+  )
+
+  (fp_rect
+    (start -6.12 -4.7)
+    (end 6.12 7.3)
+    (stroke (width 0.12) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "2afe352c-5352-49a5-80b7-21f20032b5f1")
+  )
+
+  (fp_rect
+    (start -6 -9.5)
+    (end 6 9.5)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "8529ad18-ac5e-4130-aa7c-6af1751fd3d5")
+  )
+
+  (pad "1" smd rect
+    (at -4.445 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "bacfb8d6-9ba0-42b7-aed3-a5448d4dad50")
+  )
+
+  (pad "2" smd rect
+    (at -3.175 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "055cd48b-f523-4d21-8c35-894648a47698")
+  )
+
+  (pad "3" smd rect
+    (at -1.905 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "2c83f70a-75b0-494a-9002-3225f08459d4")
+  )
+
+  (pad "4" smd rect
+    (at -0.635 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "48aab9b7-bba7-44f8-a3b1-06b0f0ae666b")
+  )
+
+  (pad "5" smd rect
+    (at 0.635 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "650205c2-e0e4-4207-bd04-9cd9b4579333")
+  )
+
+  (pad "6" smd rect
+    (at 1.905 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "06326148-a205-4c44-b81e-5c102dd97c76")
+  )
+
+  (pad "7" smd rect
+    (at 3.175 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "28a8ba5f-fec6-47a2-b10e-18b37194a315")
+  )
+
+  (pad "8" smd rect
+    (at 4.445 8.85)
+    (size 0.8 2.5)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "0dbc1ca5-7e87-4929-88cd-4ec01c9e91e4")
+  )
+
+)

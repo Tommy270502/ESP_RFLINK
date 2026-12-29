@@ -1,0 +1,118 @@
+{
+  "board": {
+    "path": "../../ESP-RFLINK/ESP-RFLINK.kicad_pcb",
+    "sha256": "28166857c57cd4b959278529addad45a5a0a12430da78c29f91f4040b674f62f"
+  },
+  "schematic": {
+    "path": "../../ESP-RFLINK/ESP-RFLINK.kicad_sch",
+    "sha256": "8f05904861e9f3185e6f9ae42d70bb46b0eed06149a991945d45d980b152a3c3"
+  },
+  "uploads": {
+    "gerbers": "ESP-RFLINK_gerbers.zip",
+    "cpl": "ESP-RFLINK_CPL_JLCPCB.csv",
+    "bom": "ESP-RFLINK_BOM_JLCPCB.csv"
+  },
+  "not_placed": [
+    {
+      "reference": "C14",
+      "reason": "marked do not populate"
+    },
+    {
+      "reference": "C15",
+      "reason": "marked do not populate"
+    },
+    {
+      "reference": "J4",
+      "reason": "marked do not populate"
+    }
+  ],
+  "issues": [],
+  "failed_steps": [],
+  "files": [
+    {
+      "file": "ESP-RFLINK-B_Cu.gbl",
+      "bytes": 81812,
+      "sha256": "606cd2ae747b853a292ed99850961933b1b852b54b9d86e851ec0bcf1f00aa86"
+    },
+    {
+      "file": "ESP-RFLINK-B_Mask.gbs",
+      "bytes": 93243,
+      "sha256": "ef5571f9722fb6921460eb3cb04cea6ae35d40738b9f19d0a077bc88e42e55b5"
+    },
+    {
+      "file": "ESP-RFLINK-B_Paste.gbp",
+      "bytes": 455,
+      "sha256": "2a23912888ff6a9a494853522dba145653f868f9133604fcd53ded9a40216c07"
+    },
+    {
+      "file": "ESP-RFLINK-B_Silkscreen.gbo",
+      "bytes": 111827,
+      "sha256": "aea3ff7ee5108b9906f6cc4785bbbced0ec17e03ec0f5658fedb2503eb56eff3"
+    },
+    {
+      "file": "ESP-RFLINK-Edge_Cuts.gm1",
+      "bytes": 991,
+      "sha256": "9c90d4333ff68ef9ae9b78051a20fd40d56bb310e933386b2f11eb07c695f3c5"
+    },
+    {
+      "file": "ESP-RFLINK-F_Cu.gtl",
+      "bytes": 294602,
+      "sha256": "02a0b6ee653c94a70f407e81da983f058de38b73e347c9416e151a40fed0a77e"
+    },
+    {
+      "file": "ESP-RFLINK-F_Mask.gts",
+      "bytes": 26405,
+      "sha256": "d8012e2a2d06acd02a62f9f0af5107b65545ab15dc6726c0da6f49e8654c26ac"
+    },
+    {
+      "file": "ESP-RFLINK-F_Paste.gtp",
+      "bytes": 9094,
+      "sha256": "67f530b35d4efdf249c27beca8c2663a8b8d6d15728f16cf7fd0eca0035f3d33"
+    },
+    {
+      "file": "ESP-RFLINK-F_Silkscreen.gto",
+      "bytes": 104809,
+      "sha256": "b2fa4cd96dfc3de1f6277be9744e424374c0ff3915c26b142060bffa268c3ec5"
+    },
+    {
+      "file": "ESP-RFLINK-In1_Cu.g1",
+      "bytes": 85685,
+      "sha256": "bdeea2b15c211a8eee7b343295886831f2fdd5fdfa7d7fce0f46f963d9d2d9e4"
+    },
+    {
+      "file": "ESP-RFLINK-In2_Cu.g2",
+      "bytes": 284924,
+      "sha256": "fb2c5c9539ccd33c9cd9cf4a644da015bbe2bd12870a29bd60fdbca06b05c899"
+    },
+    {
+      "file": "ESP-RFLINK-NPTH.drl",
+      "bytes": 472,
+      "sha256": "1a57cbefa4c843ca7d44f43e1f2dd56073cceb157a8016eb3ea1063a53618025"
+    },
+    {
+      "file": "ESP-RFLINK-PTH.drl",
+      "bytes": 3619,
+      "sha256": "1ffc3dec8bdc8cc73d33ecb9053022d4e05b31a8d9cbe0fb294ae0f7553c214e"
+    },
+    {
+      "file": "ESP-RFLINK-job.gbrjob",
+      "bytes": 4099,
+      "sha256": "743f913220f7ce7515d382cdf20365eb0101c8833c381ccafad3d2917c7e5bd7"
+    },
+    {
+      "file": "ESP-RFLINK_BOM_JLCPCB.csv",
+      "bytes": 1190,
+      "sha256": "f02f1797de1dd25f09b48a94d8dc4130e810a3f21d3fdd5a75598473eb5e1783"
+    },
+    {
+      "file": "ESP-RFLINK_CPL_JLCPCB.csv",
+      "bytes": 1339,
+      "sha256": "faba459c8add394a708febda1fd3d725a6a8b6f5e6cf7bd8ea541e917aa42090"
+    },
+    {
+      "file": "ESP-RFLINK_gerbers.zip",
+      "bytes": 258854,
+      "sha256": "e817a764752447ffe4458e24ea665e193796f2ad724e146dc29b101d05a42244"
+    }
+  ]
+}
