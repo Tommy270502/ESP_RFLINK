@@ -1,6 +1,6 @@
 # Wireless Dev Bridge Workbench
 
-`main.py` is a local browser-hosted workbench for the V1 command protocol. It
+`main.py` is a local browser-hosted workbench for the shared command protocol. It
 starts a FastAPI/Uvicorn server on `http://127.0.0.1:5173`, opens a browser
 window automatically, serves the static UI from `application/static`, and wraps
 the local Python SDK from `sdk/python`.
@@ -104,12 +104,13 @@ Live event start request shape:
 - Keep SDK transports open between commands and endpoints to avoid USB CDC reconnect resets during two-dongle work.
 - Refresh `status` automatically so counters, Wi-Fi clients, BLE connection state, and uptime stay current.
 - Configure channel, datarate, power, auto-ACK, listen state, and FIFOs.
-- Send text or hex nRF24 payloads with the 32-byte V1 limit enforced.
+- Send text or hex nRF24 payloads with the 32-byte limit enforced.
 - Set 5-byte RX/TX addresses with Node 1 and Node 2 presets.
 - Toggle RF-to-Wi-Fi/WebSocket and RF-to-BLE bridge forwarding.
 - Stream live RF packet events over WebSocket or BLE while sending commands through another transport.
 - Send raw top-level JSON commands for firmware features not surfaced by a form.
-- Send protocol 1.1 `identify`, `diagnostics`, `settings_get`, and `settings_save` commands from the quick-action bar.
+- Set up LoRa, send LoRa packets and start or stop reception on V2 boards (**LoRa** tab).
+- Send `identify`, `diagnostics`, `settings_get`, and `settings_save` commands from the quick-action bar.
 - Use an auth token for protected HTTP, WebSocket, or BLE command surfaces.
 - Export a support report JSON with host, connection, status, self-test, diagnostics, and settings responses.
 
@@ -121,7 +122,7 @@ receive command responses or RF packet notifications.
 
 ## Two-Dongle RF Bring-Up
 
-1. Flash one dongle as `node1` and the other as `node2`.
+1. Flash one dongle as `v2_node1` and the other as `v2_node2`.
 2. Select COM port for node 1, click **Status**, and confirm RX `NODE1`, TX `NODE2`.
 3. Select COM port for node 2, click **Status**, and confirm RX `NODE2`, TX `NODE1`.
 4. Set the same channel, datarate, and auto-ACK state on both dongles with **Apply Config**.
@@ -136,7 +137,7 @@ reconnect resets when switching between COM ports.
 - Channel must match on both RF peers.
 - Datarate must match on both RF peers: `250kbps`, `1mbps`, or `2mbps`.
 - Power can differ by peer: `min`, `low`, `high`, or `max`.
-- Runtime RF settings reset when a dongle reboots unless protocol 1.1 settings have been saved with `settings_save`.
+- Runtime RF settings reset when a dongle reboots unless settings have been saved with `settings_save`.
 - The app protects in-progress RF config edits from automatic status refreshes.
 
 ## Live Events

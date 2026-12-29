@@ -122,7 +122,7 @@ Expected output shape:
 
 ```text
 SPEC                     OK  ROLE     FW         BLE                RADIO CH  RATE    RX       TX
-serial:COM5              yes node1    0.1.0-v1   WirelessDev-Node1  yes   76  1mbps   NODE1    NODE2
+serial:COM5              yes node1    0.2.0-v2   WirelessDev-Node1  yes   76  1mbps   NODE1    NODE2
 ```
 
 Measure transport latency.

@@ -98,6 +98,23 @@ def build_parser() -> argparse.ArgumentParser:
     rf_send.add_argument("--text", action="store_true", help="encode payload as UTF-8 text")
     rf_send.add_argument("--require-ack", action="store_true")
 
+    sub.add_parser("lora-get-config", help="LoRa settings and counters (V2 board)")
+
+    lora_config = sub.add_parser("lora-config", help="change LoRa settings (V2 board)")
+    lora_config.add_argument("--frequency-mhz", type=float, help="803..930; use only what your region allows")
+    lora_config.add_argument("--bandwidth-khz", type=float, choices=[125, 250, 500])
+    lora_config.add_argument("--spreading-factor", type=int, choices=range(7, 13))
+    lora_config.add_argument("--coding-rate", type=int, choices=range(5, 9), help="5 means 4/5, 8 means 4/8")
+    lora_config.add_argument("--power-dbm", type=int, help="-9..22")
+    lora_config.add_argument("--sync-word", type=lambda value: int(value, 0), help="for example 0x12")
+
+    lora_send = sub.add_parser("lora-send", help="send one LoRa packet (V2 board)")
+    lora_send.add_argument("payload", help="hex payload by default, or text with --text")
+    lora_send.add_argument("--text", action="store_true", help="encode payload as UTF-8 text")
+
+    lora_listen = sub.add_parser("lora-listen", help="start or stop LoRa reception (V2 board)")
+    lora_listen.add_argument("state", choices=["start", "stop"])
+
     listen = sub.add_parser("listen")
     listen.add_argument("state", choices=["start", "stop"])
 
@@ -216,6 +233,24 @@ def run_command(bridge: WirelessDevBridge, args: argparse.Namespace) -> Dict[str
     if args.command == "rf-send":
         payload = args.payload.encode("utf-8").hex().upper() if args.text else args.payload
         return request(bridge, "rf_send", hex=payload, require_ack=args.require_ack)
+    if args.command == "lora-get-config":
+        return request(bridge, "lora_get_config")
+    if args.command == "lora-config":
+        return request(
+            bridge,
+            "lora_config",
+            frequency_mhz=args.frequency_mhz,
+            bandwidth_khz=args.bandwidth_khz,
+            spreading_factor=args.spreading_factor,
+            coding_rate=args.coding_rate,
+            power_dbm=args.power_dbm,
+            sync_word=args.sync_word,
+        )
+    if args.command == "lora-send":
+        payload = args.payload.encode("utf-8").hex().upper() if args.text else args.payload
+        return request(bridge, "lora_send", hex=payload)
+    if args.command == "lora-listen":
+        return request(bridge, "lora_listen", enable=args.state == "start")
     if args.command == "listen":
         return request(bridge, "rf_start_listen" if args.state == "start" else "rf_stop_listen")
     if args.command == "flush":

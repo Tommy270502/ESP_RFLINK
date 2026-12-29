@@ -138,6 +138,39 @@ class WirelessDevBridge:
             format=format,
         )
 
+    def lora_get_config(self) -> Dict[str, Any]:
+        """Settings and counters of the LoRa radio (ESP-RFLINK V2, protocol 1.2)."""
+        return self.command("lora_get_config")
+
+    def lora_config(
+        self,
+        frequency_mhz: Optional[float] = None,
+        bandwidth_khz: Optional[float] = None,
+        spreading_factor: Optional[int] = None,
+        coding_rate: Optional[int] = None,
+        power_dbm: Optional[int] = None,
+        sync_word: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        return self.command(
+            "lora_config",
+            frequency_mhz=frequency_mhz,
+            bandwidth_khz=bandwidth_khz,
+            spreading_factor=spreading_factor,
+            coding_rate=coding_rate,
+            power_dbm=power_dbm,
+            sync_word=sync_word,
+        )
+
+    def lora_send_hex(self, hex_payload: str) -> Dict[str, Any]:
+        """Start one LoRa packet. A ``lora_tx`` event reports when it has been sent."""
+        return self.command("lora_send", hex=hex_payload)
+
+    def lora_send_bytes(self, payload: Payload) -> Dict[str, Any]:
+        return self.lora_send_hex(bytes(payload).hex().upper())
+
+    def lora_listen(self, enable: bool = True) -> Dict[str, Any]:
+        return self.command("lora_listen", enable=enable)
+
     def bridge(
         self,
         rf_to_wifi: Optional[bool] = None,

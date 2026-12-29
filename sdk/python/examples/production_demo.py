@@ -76,6 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--list-ports", action="store_true", help="List visible serial ports and exit")
     parser.add_argument("--flash", action="store_true", help="Build and upload node1/node2 firmware first")
+    parser.add_argument("--board", choices=["v1", "v2"], default="v2", help="board revision to flash with --flash")
     parser.add_argument("--erase-first", action="store_true", help="Erase each target before upload")
     parser.add_argument(
         "--firmware-dir",
@@ -241,14 +242,17 @@ def flash_nodes(
     node2_port: str,
     erase_first: bool,
     dry_run: bool,
+    board: str = "v2",
 ) -> None:
     firmware_dir = firmware_dir.resolve()
     if not firmware_dir.exists():
         raise RuntimeError(f"firmware directory does not exist: {firmware_dir}")
 
-    run_process([*platformio, "run", "-e", "node1", "-e", "node2"], firmware_dir, dry_run=dry_run)
+    prefix = "v2_" if board == "v2" else ""
+    envs = (f"{prefix}node1", f"{prefix}node2")
+    run_process([*platformio, "run", "-e", envs[0], "-e", envs[1]], firmware_dir, dry_run=dry_run)
 
-    for env, port in (("node1", node1_port), ("node2", node2_port)):
+    for env, port in zip(envs, (node1_port, node2_port)):
         if erase_first:
             run_process([*platformio, "run", "-e", env, "--target", "erase", "--upload-port", port], firmware_dir, dry_run)
             if not dry_run:
@@ -344,7 +348,7 @@ def main() -> int:
 
         if args.flash:
             platformio = find_platformio_command(args.platformio)
-            flash_nodes(platformio, args.firmware_dir, node1_port, node2_port, args.erase_first, args.dry_run)
+            flash_nodes(platformio, args.firmware_dir, node1_port, node2_port, args.erase_first, args.dry_run, args.board)
             flashed = not args.dry_run
 
         if args.dry_run:
