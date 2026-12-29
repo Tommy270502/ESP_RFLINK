@@ -18,7 +18,7 @@ jobs:
       - name: Build firmware
         run: |
           cd Firmware/ESP32_RFLINK
-          pio run -e node1 -e node2
+          pio run -e v2_node1 -e v2_node2 -e node1 -e node2
       - name: Build Python package
         run: |
           cd sdk/python

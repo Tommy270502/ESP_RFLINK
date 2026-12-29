@@ -1,11 +1,11 @@
 # Support
 
-For V1 developer support, include:
+When you ask for help, include:
 
 - Firmware version from `status` or `self_test`.
 - Host tool and transport used: CLI, SDK, local web workbench, firmware browser dashboard; USB serial, HTTP, WebSocket, or BLE.
 - Host OS and Python version when using the SDK.
-- Hardware role: `node1`, `node2`, or custom build flags.
+- Hardware role: board revision and `v2_node1`, `v2_node2`, `node1`, `node2`, or custom build flags.
 - Relevant command JSON and full response JSON.
 - RF config: channel, datarate, power, auto-ACK, RX address, and TX address.
 

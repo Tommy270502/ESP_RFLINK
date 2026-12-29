@@ -7,11 +7,11 @@ Wireless Dev Bridge is designed for trusted developer benches and lab networks.
 - USB serial is treated as the trusted setup path.
 - Wi-Fi SoftAP uses the configured AP password.
 - HTTP, WebSocket, and BLE command APIs are unauthenticated by default for fast bench bring-up.
-- RF traffic is not encrypted by the dongle.
+- Radio traffic (nRF24 and LoRa) is not encrypted by the board. Encrypt in your application if it matters.
 
 ## Optional Command Auth
 
-Protocol `1.1` adds optional token auth for non-USB command surfaces:
+Since protocol `1.1` there is optional token auth for non-USB command surfaces:
 
 - HTTP: send `X-WDB-Token`.
 - WebSocket and BLE: include top-level JSON field `auth`.

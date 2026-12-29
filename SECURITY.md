@@ -1,12 +1,12 @@
 # Security
 
-Wireless Dev Bridge V1 is intended for trusted developer benches and lab networks.
+ESP-RFLINK is intended for trusted developer benches and lab networks.
 
-## V1 Security Model
+## Security Model
 
 - The Wi-Fi SoftAP uses a shared AP password.
 - USB serial is treated as the trusted setup path.
-- HTTP, WebSocket, and BLE command APIs are unauthenticated by default for fast lab bring-up, but protocol `1.1` supports optional token auth.
+- HTTP, WebSocket, and BLE command APIs are unauthenticated by default for fast lab bring-up, with optional token auth.
 - RF packet data is treated as lab/test traffic and is not encrypted by the dongle.
 
 Do not expose the Wi-Fi, WebSocket, HTTP, or BLE control surfaces to untrusted networks or untrusted physical environments.

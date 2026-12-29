@@ -1,10 +1,10 @@
-# V1 Release Checklist
+# Release checklist
 
 Use this checklist before publishing an external developer release.
 
 ## Repository
 
-- [Project overview](../project-overview.md) explains the product, quick start, repo layout, interfaces, and V1 boundaries.
+- The root `README.md` explains the product, quick start, folders and limits.
 - Firmware, application, SDK, hardware, manufacturing, and docs are discoverable from the repo root.
 - Root `README.md`, software license, hardware license notice, issue templates, and CI workflows are present.
 - Generated caches, local KiCad files, old backup archives, Python bytecode, and egg-info files are not tracked.
@@ -13,14 +13,16 @@ Use this checklist before publishing an external developer release.
 
 ## Firmware
 
-- `pio run -e node1 -e node2` passes from a clean checkout.
+- `pio run -e v2_node1 -e v2_node2 -e node1 -e node2` passes from a clean checkout.
 - Fresh flash succeeds on at least one dongle per node role.
 - Serial boot message includes product, firmware version, protocol version, role, radio health, AP IP, and BLE name.
 - `wdb --serial <port> self-test` passes.
 - Firmware browser dashboard loads at `http://192.168.4.1`.
 - WebSocket packet stream receives RF packet events.
 - BLE command transport responds to `status`.
-- Protocol 1.1 commands `settings_get`, `settings_set`, `settings_save`, `settings_reset`, `diagnostics`, and `identify` pass over USB serial.
+- `python scripts/check_pin_map.py` passes.
+- `lora_get_config`, `lora_config`, `lora_send` and `lora_listen` pass on a V2 board; a V1 board answers `not_supported`.
+- Commands `settings_get`, `settings_set`, `settings_save`, `settings_reset`, `diagnostics`, and `identify` pass over USB serial.
 - Optional auth is validated over HTTP, WebSocket, and BLE.
 
 ## SDK
@@ -44,24 +46,25 @@ Use this checklist before publishing an external developer release.
 
 ## RF Validation
 
-- One `node1` and one `node2` pass `examples/rf_ping.py` over USB serial.
+- LoRa packets arrive in both directions between two V2 boards.
+- One `v2_node1` and one `v2_node2` pass `examples/rf_ping.py` over USB serial.
 - `examples/production_demo.py --flash` generates a passing JSON report for a packaged two-dongle kit.
 - ACK-required traffic succeeds in both directions.
 - Packet monitor shows expected payloads and timestamps.
 - Status counters show expected `rf_tx`, `rf_rx`, `rf_tx_fail`, Wi-Fi client count, and BLE connection state.
-- RF config values reset to known defaults after reboot.
+- Unsaved settings are gone after a restart; saved ones are kept.
 
 ## Hardware
 
-- KiCad ERC/DRC has been reviewed for the V1 release commit.
+- KiCad ERC and DRC have been run for the release commit; accepted warnings are listed in [Validation](validation.md).
 - Tracked KiCad source does not contain user-local absolute paths.
 - Gerber and drill files match the current KiCad PCB.
 - Board images match the released hardware revision.
 - Fab notes for stackup, thickness, copper, finish, and assembly options are captured outside the Gerber folder or in the release notes.
-- BOM, assembly notes, board revision notes, and pinout card are present or attached as release artifacts.
+- Order files, parts list and ordering guide in `hardware/v2/production` belong to this commit.
 
 ## Security And Support
 
-- V1 lab-network trust boundaries are documented.
+- Trust boundaries are documented.
 - Known limitations are documented.
 - Support and issue-reporting expectations are clear.

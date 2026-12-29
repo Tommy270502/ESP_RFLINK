@@ -1,48 +1,32 @@
-# Getting Started
+# Getting started
 
-This guide takes a new developer from clone to a working Wireless Dev Bridge dongle.
+From a fresh board to the first packets. Examples use `COM5`; on Linux the port is usually `/dev/ttyACM0`, on macOS `/dev/cu.usbmodem…`. `wdb discover` lists what is connected.
 
 ## Requirements
 
-- ESP32-S3 Wireless Dev Bridge hardware.
-- USB-C cable with data support.
-- PlatformIO Core or the PlatformIO IDE extension.
+- An ESP-RFLINK board and a USB-C cable that carries data.
+- For LoRa: an 868 or 915 MHz antenna with an SMA plug.
+- PlatformIO Core or its IDE extension.
 - Python 3.9 or newer.
-- Optional transport packages for USB serial, WebSocket, BLE, and MQTT examples.
 
-## 1. Build Firmware
+## 1. Choose the firmware
+
+| Board | First node | Second node |
+| --- | --- | --- |
+| V2 | `v2_node1` (default) | `v2_node2` |
+| V1 | `node1` | `node2` |
+
+Two nodes of a pair differ only in their names and nRF24 addresses. One board alone takes `v2_node1`. The examples below are for V2.
+
+## 2. Flash
 
 ```bash
 cd Firmware/ESP32_RFLINK
-pio run -e node1
-```
-
-The default firmware target is `node1`. For paired RF testing, build both node roles:
-
-```bash
-pio run -e node1 -e node2
-```
-
-## 2. Flash A Dongle
-
-List connected serial ports:
-
-```bash
 pio device list
+pio run -e v2_node1 --target upload --upload-port COM5
 ```
 
-Upload to a specific port:
-
-```bash
-pio run -e node1 --target upload --upload-port COM5
-```
-
-If the device was previously flashed with a different partition layout, erase once:
-
-```bash
-pio run -e node1 --target erase --upload-port COM5
-pio run -e node1 --target upload --upload-port COM5
-```
+If the board does not answer, hold **BOOT**, press **RESET**, let go of BOOT and upload again. After a change of partition layout erase once with `--target erase`.
 
 ## 3. Install Host Tools
 
@@ -71,11 +55,11 @@ sends packets, and streams WebSocket/BLE packet events.
 
 ## 4. Run A Smoke Test
 
-USB serial:
+USB serial (`identify` blinks the light, so you know which board you have):
 
 ```bash
+wdb --serial COM5 identify
 wdb --serial COM5 self-test
-wdb --serial COM5 status
 wdb --serial COM5 diagnostics
 ```
 
@@ -91,7 +75,7 @@ BLE:
 wdb --ble WirelessDev-Node1 status
 ```
 
-## 5. Use The Browser Dashboard
+## 5. Use the firmware browser dashboard
 
 Connect your computer to the dongle access point, then open:
 
@@ -110,9 +94,21 @@ Default AP password:
 12345678
 ```
 
-## 6. Run A Two-Dongle RF Test
+## 6. Send the first LoRa packet
 
-Flash one dongle as `node1` and the other as `node2`, then run:
+Fit the antenna. Both boards need the same frequency, bandwidth and spreading factor; the defaults match (868.1 MHz, 125 kHz, SF7, 14 dBm). Check that they are allowed where you are.
+
+```bash
+wdb --serial COM5 lora-get-config
+wdb --serial COM5 lora-send --text "hello"
+wdb --serial COM6 lora-get-config
+```
+
+On the receiving board `stats.rx` goes up and `last_rssi_dbm` shows the signal strength.
+
+## 7. Test two boards over nRF24
+
+Flash one board as `v2_node1` and the other as `v2_node2`, then run:
 
 ```bash
 cd sdk/python
@@ -148,7 +144,15 @@ The CLI can also collect a support report from a single device:
 wdb --serial COM5 report --output reports/node1-report.json
 ```
 
-For a product-style first-run flow, see [First Run](first-run.md).
+## 8. Keep your settings
+
+Changes last until the next restart unless you save them:
+
+```bash
+wdb --serial COM5 settings-save
+```
+
+`settings-reset` goes back to the defaults. New Wi-Fi and Bluetooth names take effect after a restart.
 
 ## Common Workflows
 

@@ -1,5 +1,7 @@
 # Wireless Dev Bridge Cleanup Roadmap
 
+> Finished V1 clean-up, kept as history. Paths and versions are from that time. Open work is in `docs/validation.md`.
+
 Use this as the implementation checklist. Check items only when the listed
 validation passes or the limitation is recorded next to the item.
 

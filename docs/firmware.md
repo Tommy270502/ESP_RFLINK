@@ -1,108 +1,58 @@
-# Firmware Guide
+# Firmware
 
-The firmware lives in `Firmware/ESP32_RFLINK` and uses PlatformIO with the Arduino framework.
+ESP32-S3 firmware in `Firmware/ESP32_RFLINK`: PlatformIO, Arduino framework, version `0.2.0-v2`, protocol `1.2`.
 
-## Target
+## Build targets
 
-- MCU: ESP32-S3-WROOM-1
-- Board profile: `esp32-s3-devkitc-1`
-- Flash: 4 MB
-- Partition table: `no_ota.csv`
-- USB: native USB CDC serial
-- RF: nRF24L01+
-
-BLE support requires a larger application partition than the default Arduino OTA layout provides on 4 MB flash, so V1 uses a single no-OTA app slot.
-
-## Build Environments
-
-`node1` is the default environment:
+| Target | Board | nRF24 RX / TX address | Wi-Fi and BLE name | Flash layout |
+| --- | --- | --- | --- | --- |
+| `v2_node1` (default) | V2 | `NODE1` / `NODE2` | `WirelessDev-Node1` | 8 MB, two app slots |
+| `v2_node2` | V2 | `NODE2` / `NODE1` | `WirelessDev-Node2` | 8 MB, two app slots |
+| `node1` | V1 | `NODE1` / `NODE2` | `WirelessDev-Node1` | 4 MB, one app slot |
+| `node2` | V1 | `NODE2` / `NODE1` | `WirelessDev-Node2` | 4 MB, one app slot |
 
 ```bash
 cd Firmware/ESP32_RFLINK
-pio run
+pio run -e v2_node1 -e v2_node2 -e node1 -e node2
 ```
 
-Two node-specific environments are provided for paired RF validation:
+The second app slot on V2 leaves room for updates over the air; the firmware does not offer them yet. Library versions are fixed in `platformio.ini`.
 
-| Environment | RX address | TX address | AP/BLE name |
-| --- | --- | --- | --- |
-| `node1` | `NODE1` | `NODE2` | `WirelessDev-Node1` |
-| `node2` | `NODE2` | `NODE1` | `WirelessDev-Node2` |
+## Modules
 
-Build both:
-
-```bash
-pio run -e node1 -e node2
-```
-
-## Source Modules
-
-| Module | Responsibility |
+| File | Job |
 | --- | --- |
-| `main.cpp` | Boot sequence, service polling, boot JSON message. |
-| `Config.h` | Firmware constants, pin map, product names, protocol UUIDs. |
-| `CommandService` | Transport-independent command parsing and response envelope. |
-| `RadioService` | nRF24 setup, config, TX/RX, FIFO control, packet polling. |
-| `BridgeService` | RF packet forwarding to WebSocket and BLE. |
-| `WebService` | SoftAP, HTTP API, browser UI, WebSocket server. |
-| `BleService` | BLE UART-style command and notification transport. |
-| `Utils` | Hex, RF address, datarate, power, and JSON helpers. |
+| `Board.h` | Pin map of each board revision |
+| `Config.h` | Versions, names, limits, BLE identifiers |
+| `main.cpp` | Start-up and main loop |
+| `CommandService` | Reads commands, checks them, builds the answers |
+| `RadioService` | nRF24 |
+| `LoraService` | SX1262, V2 only |
+| `BridgeService` | Passes radio events to USB, WebSocket and BLE |
+| `WebService`, `WebUi.h` | Access point, HTTP, WebSocket, firmware browser dashboard |
+| `BleService` | BLE commands and notifications |
+| `SettingsService` | Stored settings |
+| `StatusLeds` | Status, RX and TX lights |
 
-## Pin Map
+## Defaults
 
-The V1 firmware defaults are in `include/Config.h`:
-
-| Signal | GPIO |
+| Setting | Value |
 | --- | --- |
-| nRF24 CE | 45 |
-| nRF24 CSN | 15 |
-| nRF24 SCK | 14 |
-| nRF24 MOSI | 13 |
-| nRF24 MISO | 12 |
-| RX LED | 16 |
-| TX LED | 17 |
+| nRF24 | channel 76, `1mbps`, power `low`, auto-ACK on |
+| LoRa | 868.1 MHz, 125 kHz, SF7, coding rate 4/5, 14 dBm, sync word 0x12, receiving |
+| Forwarding | to Wi-Fi and to BLE on |
+| Access point | `http://192.168.4.1`, password `12345678` — change it with `wdb setup --ap-pass` |
 
-## Runtime Defaults
+## Add a command
 
-| Setting | Default |
-| --- | --- |
-| RF channel | 76 |
-| RF datarate | `1mbps` |
-| RF PA level | `low` |
-| Auto-ACK | `true` |
-| RF-to-Wi-Fi bridge | `true` |
-| RF-to-BLE bridge | `true` |
-| Protocol version | `1.1` |
-| Firmware version | `0.1.0-v1` |
+1. Handle it in `CommandService.cpp` and add its name to `fillCapabilities`.
+2. Add a method in `sdk/python/wireless_dev_bridge/client.py`, a `wdb` subcommand in `cli.py` and a test.
+3. Describe it in the [API reference](api-reference.md).
 
-RF channel and datarate must match between peers. TX power can differ by peer.
-Protocol `1.1` can persist RF config, addresses, bridge toggles, device names, and optional auth settings to NVS with `settings_save`.
-
-## Release Build Smoke Test
+## Before you commit
 
 ```bash
-cd Firmware/ESP32_RFLINK
-pio run -e node1 -e node2
+python scripts/check_pin_map.py
+cd Firmware/ESP32_RFLINK && pio run -e v2_node1 -e v2_node2 -e node1 -e node2
+cd ../../sdk/python && python -m pytest
 ```
-
-Then run the SDK tests:
-
-```bash
-cd ../../sdk/python
-python -m pytest
-```
-
-For hardware validation, flash one `node1` and one `node2`, then run:
-
-```bash
-python examples/rf_ping.py --node1-serial COM5 --node2-serial COM6
-```
-
-The local web workbench can run the same validation manually: keep both serial ports open, apply matching RF config on both nodes, send ACK-required packets in both directions, and watch `rf_tx`/`rf_rx` counters plus WebSocket/BLE packet events.
-
-## Protocol 1.1 Additions
-
-- `settings_get`, `settings_set`, `settings_save`, and `settings_reset` manage NVS-backed settings.
-- `diagnostics` returns support-oriented self-test, status, settings, reset reason, heap, chip, counters, and last-error data.
-- `identify` blinks the LED and returns product, role, firmware, AP, BLE, and MAC-derived identity.
-- Optional token auth protects HTTP, WebSocket, and BLE command surfaces while USB serial remains the trusted setup path.

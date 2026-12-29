@@ -1,100 +1,80 @@
-# Wireless Dev Bridge
+# ESP-RFLINK
 
-Wireless Dev Bridge is a USB-C developer kit for ESP32-S3 and nRF24L01+ work. It gives one bench dongle a shared JSON command protocol over USB serial, HTTP, WebSocket, and BLE, plus a Python SDK, CLI, local web workbench, firmware browser dashboard, KiCad hardware source, and manufacturing outputs.
+**A USB-C radio bridge for the bench and the home.** Plug it in and send, receive and watch radio packets from a script, a browser or a phone. No radio firmware to write.
 
-![Wireless Dev Bridge PCB top view](docs/assets/board/PCB-TOP.png)
+![ESP-RFLINK V2, rendered](hardware/v2/docs/board_angle.png)
 
-## Start Here
+One board, four radios, one JSON command set:
 
-1. Read [Getting Started](docs/getting-started.md) for firmware build, SDK install, and first RF validation.
-2. Use the local web workbench:
-
-   ```bash
-   pip install -r application/requirements.txt
-   python application/main.py
-   ```
-
-3. Or install the SDK and CLI:
-
-   ```bash
-   cd sdk/python
-   python -m pip install -e ".[all]"
-   wdb discover
-   wdb --serial COM5 identify
-   wdb --serial COM5 diagnostics
-   ```
-
-4. For a two-dongle kit, flash one `node1` and one `node2`, then run:
-
-   ```bash
-   wdb pair-test --node1-serial COM5 --node2-serial COM6
-   ```
-
-## Product Surfaces
-
-| Surface | Location | Description |
+| Radio | Part | Good for |
 | --- | --- | --- |
-| Firmware | `Firmware/ESP32_RFLINK` | PlatformIO ESP32-S3 firmware. |
-| Local web workbench | `application` | FastAPI/browser host tool at `http://127.0.0.1:5173`. |
-| SDK/CLI | `sdk/python` | Python SDK, CLI, examples, and hardware-free tests. |
-| Firmware browser dashboard | `http://192.168.4.1` | Served by the dongle SoftAP. |
-| Hardware | `hardware/kicad` | KiCad schematic and PCB source. |
-| Manufacturing | `manufacturing/gerbers` | Current V1 Gerber/drill export. |
+| Long range, 868/915 MHz | SX1262 (Ra-01SH), SMA antenna | Garden, garage and field sensors over LoRa |
+| 2.4 GHz packets | nRF24L01P (E01-ML01S) | The many nRF24 sensors, remotes and hobby nodes |
+| Wi-Fi 2.4 GHz | ESP32-S3 | Control and live packets in a browser or over WebSocket |
+| Bluetooth LE | ESP32-S3 | Control and live packets on a phone or laptop |
 
-All transports share one command response envelope:
+Every packet that arrives is passed on to USB, Wi-Fi and Bluetooth at the same time.
 
-```json
-{"ok":true,"cmd":"status","data":{},"error":null}
-```
+> **Status.** V2 is designed and checked in software: electrical and layout rules, firmware builds, SDK tests. No V2 board has been built yet, so everything that needs hardware is still open. [Validation](docs/validation.md) lists what is proven and what is not.
 
-See [Project Overview](project-overview.md) for interfaces, validated bench workflows, and architecture detail.
+## Quick start
 
-## Protocol 1.1 Capabilities
-
-- Shared command envelope over USB serial, HTTP, WebSocket, and BLE.
-- Runtime RF config, address management, send/listen/flush, and bridge toggles.
-- Settings persistence through NVS with `settings_get`, `settings_set`, `settings_save`, and `settings_reset`.
-- Diagnostics and identify commands for support and physical device matching.
-- Optional token auth for HTTP, WebSocket, and BLE command surfaces.
-- Support report export from the CLI and local web workbench.
-
-## Development Checks
+Build and flash (PlatformIO):
 
 ```bash
 cd Firmware/ESP32_RFLINK
-pio run -e node1 -e node2
-
-cd ../../sdk/python
-python -m pytest
-
-cd ../..
-python -m py_compile application/main.py
-python scripts/check_docs_links.py
+pio run -e v2_node1 --target upload
 ```
+
+Install the tools and say hello:
+
+```bash
+cd sdk/python
+python -m pip install -e ".[all]"
+wdb discover
+wdb --serial /dev/ttyACM0 identify
+```
+
+Send a packet over each radio (fit the SMA antenna first):
+
+```bash
+wdb --serial /dev/ttyACM0 lora-send --text "hello"
+wdb --serial /dev/ttyACM0 rf-send --text "hello"
+```
+
+Prefer clicking? `python application/main.py` opens the local web workbench. The full walk-through is in [Getting started](docs/getting-started.md).
+
+## What is in the box
+
+| Folder | What it is |
+| --- | --- |
+| [`hardware/v2`](hardware/v2/docs/design-spec.md) | The current board: KiCad project, own libraries, build scripts, design decisions |
+| [`hardware/v1`](hardware/v1/README.md) | The first board, archived |
+| `Firmware/ESP32_RFLINK` | ESP32-S3 firmware for both boards |
+| `sdk/python` | Python library, `wdb` command line, examples, tests |
+| `application` | Local web workbench at `http://127.0.0.1:5173` |
+| `docs` | Guides and reference |
 
 ## Documentation
 
-- [Documentation Index](docs/documentation-index.md)
-- [Project Overview](project-overview.md)
-- [Getting Started](docs/getting-started.md)
-- [First Run](docs/first-run.md)
-- [API Reference](docs/api-reference.md)
-- [Firmware Guide](docs/firmware.md)
-- [Hardware Guide](docs/hardware.md)
-- [Security Model](docs/security-model.md)
-- [Troubleshooting](docs/troubleshooting.md)
-- [Release Checklist](docs/release-checklist.md)
-- [Local Web Workbench](application/desktop-workbench.md)
-- [Python SDK](sdk/python/python-sdk-guide.md)
+| I want to … | Read |
+| --- | --- |
+| get a board running | [Getting started](docs/getting-started.md) |
+| know what it is for | [Use cases](docs/use-cases.md) |
+| understand or change the board | [Hardware](docs/hardware.md), [design specification](hardware/v2/docs/design-spec.md) |
+| order boards | [Ordering at JLCPCB](hardware/v2/production/README.md) |
+| write software against it | [API reference](docs/api-reference.md), [Python SDK](sdk/python/python-sdk-guide.md) |
+| change the firmware | [Firmware](docs/firmware.md), [Architecture](docs/architecture.md) |
+| fix a problem | [Troubleshooting](docs/troubleshooting.md) |
 
-## V1 Boundaries
+Everything else is in the [documentation index](docs/documentation-index.md).
 
-- nRF24 payloads are limited to 32 bytes.
-- nRF24 address width is fixed at 5 bytes.
-- RF configuration is runtime-only until saved with protocol 1.1 settings commands.
-- HTTP, WebSocket, and BLE APIs are intended for trusted developer/lab networks.
-- OTA, cloud connectivity, packet decoding, persistence, and mesh networking are out of scope for V1.
+## Good to know
+
+- nRF24 packets carry up to 32 bytes, LoRa packets up to 200.
+- LoRa here is point to point, not LoRaWAN. You choose the frequency and are responsible for your region's limits on band, power and airtime.
+- The Wi-Fi, WebSocket and Bluetooth controls are made for a trusted bench or home network. See the [security model](docs/security-model.md).
 
 ## License
 
-Software is licensed under the MIT License; see [LICENSE](LICENSE). Hardware source and manufacturing outputs use the hardware license notice in [hardware/LICENSE.md](hardware/LICENSE.md).
+Software: [MIT](LICENSE). Hardware: see [hardware/LICENSE.md](hardware/LICENSE.md).

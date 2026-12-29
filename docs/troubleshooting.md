@@ -17,11 +17,23 @@ Attach the report when opening an issue.
 - Use **Disconnect** in the local web workbench before opening the same port in another tool.
 - If serial output contains boot messages before command responses, the SDK filters events and waits for the matching command response.
 
+## The Board Does Not Show Up
+
+- PWR light off: no 5 V. Try another cable or port. After a short circuit the fuse needs a minute to recover.
+- PWR on, no serial port: hold BOOT, press RESET, let go of BOOT, then flash.
+
+## LoRa
+
+- `not_supported`: V1 board, or a V1 build (`node1`, `node2`) on a V2 board. Flash `v2_node1` or `v2_node2`.
+- `radio_not_initialized`: run `wdb event-log`; an entry `lora init failed` with a number points to the module or its supply (TP3 should read 3.3 V).
+- Nothing arrives: frequency, bandwidth, spreading factor and sync word must be equal on both sides. Check that both antennas are fitted and made for the band.
+- `radio_busy`: wait for the `lora_tx` event. At SF12 a long packet takes several seconds.
+
 ## RF Pairing
 
 - Both peers must use the same channel and datarate.
-- `node1` defaults to RX `NODE1`, TX `NODE2`.
-- `node2` defaults to RX `NODE2`, TX `NODE1`.
+- `v2_node1` and `node1` default to RX `NODE1`, TX `NODE2`.
+- `v2_node2` and `node2` default to RX `NODE2`, TX `NODE1`.
 - Use ACK-required sends for validation because ACK failures increment `stats.rf_tx_fail`.
 
 ## Wi-Fi And Firmware Browser Dashboard

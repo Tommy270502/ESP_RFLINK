@@ -26,6 +26,8 @@ jobs:
         run: python scripts/check_docs_links.py
       - name: Check conflict markers
         run: python scripts/check_conflict_markers.py
+      - name: Check firmware pins against the V2 board
+        run: python scripts/check_pin_map.py
       - name: Check docs consistency
         run: python scripts/check_docs_consistency.py
 
@@ -41,7 +43,11 @@ jobs:
       - name: Build node firmware
         run: |
           cd Firmware/ESP32_RFLINK
-          pio run -e node1 -e node2
+          pio run -e v2_node1 -e v2_node2 -e node1 -e node2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-v2
+          path: Firmware/ESP32_RFLINK/.pio/build/v2_*/firmware.bin
       - uses: actions/upload-artifact@v4
         with:
           name: firmware-node1

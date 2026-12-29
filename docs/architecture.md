@@ -1,6 +1,6 @@
 # Architecture
 
-System architecture for Wireless Dev Bridge V1.
+How the board, the firmware and the host tools fit together. The software is called Wireless Dev Bridge; ESP-RFLINK is the board.
 
 ## Host Tools And Transports
 
@@ -45,6 +45,8 @@ graph TD
     main --> AppState["AppState<br/>Shared runtime state"]
     main --> CMD["CommandService<br/>JSON command dispatcher"]
     main --> Radio["RadioService<br/>nRF24L01+ driver"]
+    main --> Lora["LoraService<br/>SX1262 driver, V2 only"]
+    main --> Leds["StatusLeds<br/>Status, RX and TX lights"]
     main --> Web["WebService<br/>SoftAP, HTTP, WebSocket"]
     main --> BLE_S["BleService<br/>BLE UART transport"]
     main --> Bridge["BridgeService<br/>RF-to-WiFi/BLE forwarding"]
@@ -52,6 +54,7 @@ graph TD
     main --> WebUi["WebUi<br/>Firmware browser dashboard"]
 
     CMD --> Radio
+    CMD --> Lora
     CMD --> Settings
     CMD --> Bridge
     CMD --> AppState
@@ -60,6 +63,7 @@ graph TD
     Bridge --> BLE_S
 
     Radio -->|RX packets| Bridge
+    Lora -->|RX packets, TX done| Bridge
 ```
 
 ## Command Layer
@@ -68,7 +72,7 @@ All transports share one command request/response envelope:
 
 ```
 Request:  {"cmd":"<name>", ...params}
-Response: {"ok":true|false, "cmd":"<name>", "data":{...}, "error":null|"..."}
+Response: {"ok":true|false, "cmd":"<name>", "data":{...}, "error":null|{"code":"...","message":"..."}}
 ```
 
 ```mermaid
@@ -87,7 +91,7 @@ graph LR
     end
 
     subgraph Services
-        RF["RF Config / Send / Listen"]
+        RF["nRF24 and LoRa:<br/>config / send / listen"]
         Addr["Address Management"]
         Br["Bridge Toggles"]
         Set["Settings CRUD"]
@@ -143,13 +147,29 @@ graph TD
     Reset -->|"factory defaults"| Load
 ```
 
-## Hardware Block Diagram
+## Hardware
 
 ```mermaid
 graph LR
-    USB["USB-C<br/>Data + Power"] --> ESP["ESP32-S3<br/>Wi-Fi, BLE, USB CDC"]
-    ESP -->|SPI| NRF["nRF24L01+<br/>2.4 GHz RF"]
-    ESP --> LED["Status LED"]
-    ESP --> Flash["4 MB Flash<br/>NVS + App"]
-    NRF --> ANT["PCB Antenna<br/>or u.FL"]
+    USB["USB-C<br/>data + 5 V"] --> FUSE["Fuse, surge and<br/>ESD protection"]
+    FUSE --> BUCK["3.3 V, 2 A<br/>switching regulator"]
+    BUCK --> ESP["ESP32-S3<br/>Wi-Fi, BLE, USB"]
+    BUCK --> FB["Ferrite filter"] --> NRF
+    FB --> LORA
+    ESP -->|SPI 1| NRF["nRF24L01P module<br/>2.4 GHz, own antenna"]
+    ESP -->|SPI 2| LORA["SX1262 module<br/>868/915 MHz"] --> SMA["SMA antenna"]
+    ESP -->|I2C| QWIIC["Qwiic connector"]
+    ESP --> IO["Buttons, lights,<br/>expansion header"]
 ```
+
+Each radio has its own SPI bus, so one never waits for the other.
+
+## Decisions
+
+| Decision | Why |
+| --- | --- |
+| One JSON command set on every connection | The same script works over USB, HTTP, WebSocket and Bluetooth |
+| `CommandService` knows nothing about transports | A new transport needs no new commands |
+| LoRa sending does not block | A slow packet takes seconds; Wi-Fi and Bluetooth must go on |
+| Pins in one file per board revision, checked against the layout | V1 shipped with a firmware that did not fit its board |
+| Settings change at once but are stored only on `settings_save` | You can try things and get back by restarting |

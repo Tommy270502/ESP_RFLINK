@@ -8,7 +8,13 @@ Firmware:
 
 ```bash
 cd Firmware/ESP32_RFLINK
-pio run -e node1 -e node2
+pio run -e v2_node1 -e v2_node2 -e node1 -e node2
+```
+
+Firmware pins against the board:
+
+```bash
+python scripts/check_pin_map.py
 ```
 
 Python SDK:

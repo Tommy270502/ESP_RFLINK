@@ -13,7 +13,7 @@ def zip_dir(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(source.rglob("*")):
-            if path.is_file():
+            if path.is_file() and not any(part.startswith(".") for part in path.relative_to(source).parts):
                 archive.write(path, path.relative_to(source))
 
 
@@ -33,13 +33,14 @@ def main() -> int:
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
 
-    zip_dir(ROOT / "manufacturing" / "gerbers", output / "wireless-dev-bridge-v1-gerbers.zip")
+    order_files = ROOT / "hardware" / "v2" / "production"
+    if order_files.exists():
+        zip_dir(order_files, output / "esp-rflink-v2-production.zip")
     zip_dir(ROOT / "docs", output / "wireless-dev-bridge-docs.zip")
-    zip_dir(ROOT / "hardware" / "kicad", output / "wireless-dev-bridge-kicad-source.zip")
+    zip_dir(ROOT / "hardware" / "v2", output / "esp-rflink-v2-hardware-source.zip")
 
     for path in (
         "README.md",
-        "project-overview.md",
         "LICENSE",
         "CHANGELOG.md",
         "SECURITY.md",
@@ -50,7 +51,7 @@ def main() -> int:
 
     if args.include_builds:
         firmware_root = ROOT / "Firmware" / "ESP32_RFLINK" / ".pio" / "build"
-        for env in ("node1", "node2"):
+        for env in ("v2_node1", "v2_node2", "node1", "node2"):
             copy_if_exists(firmware_root / env / "firmware.bin", output / f"firmware-{env}.bin")
             copy_if_exists(firmware_root / env / "firmware.elf", output / f"firmware-{env}.elf")
         sdk_dist = ROOT / "sdk" / "python" / "dist"

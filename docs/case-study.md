@@ -11,7 +11,7 @@ Engineers working with nRF24L01+ radios need a reliable way to send, receive, an
 - Must use one shared command protocol across all transports to avoid per-transport divergence.
 - Must support two-dongle RF pair testing for production validation workflows.
 - Must include hardware source and manufacturing outputs for reproducibility.
-- V1 scope: no OTA, cloud, packet decoding, mesh, or production security hardening.
+- Out of scope: cloud, packet decoding, mesh, production security hardening, radio certification.
 
 ## Architecture Decisions
 
@@ -34,44 +34,28 @@ Engineers working with nRF24L01+ radios need a reliable way to send, receive, an
 | Firmware | PlatformIO + Arduino, ESP32-S3 | `Firmware/ESP32_RFLINK/src/` |
 | Command dispatch | `CommandService.cpp` | Parses JSON, dispatches to RF/settings/bridge/diagnostics services |
 | RF driver | `RadioService.cpp` + RF24 library | nRF24L01+ config, TX/RX, listen, flush, address |
+| LoRa driver | `LoraService.cpp` + RadioLib | SX1262 config, non-blocking send, receive with signal quality |
 | Settings | `SettingsService.cpp` + ESP-IDF NVS | Persist/restore RF, bridge, device, security settings |
-| Web | `WebService.cpp` + `WebUi.cpp` | SoftAP, HTTP API, firmware browser dashboard, WebSocket events |
+| Web | `WebService.cpp` + `WebUi.h` | SoftAP, HTTP API, firmware browser dashboard, WebSocket events |
 | BLE | `BleService.cpp` | BLE GATT UART-style command/event transport |
 | Bridge | `BridgeService.cpp` | RF packet forwarding to WebSocket and BLE |
 | SDK | Python (`wireless_dev_bridge/`) | Serial, HTTP, WebSocket, BLE client; CLI; examples |
 | Workbench | Python + FastAPI (`application/`) | Local browser UI backed by SDK |
-| Hardware | KiCad (`hardware/kicad/`) | Schematic and PCB source |
+| Hardware | KiCad (`hardware/v2/`) | Schematic and PCB source |
 
-## Validation Evidence
+## The second board
 
-The following checks are automated in CI or run locally:
+Preparing V1 for a new order turned up a fault no document mentioned: the layout and the firmware disagreed on three radio pins. The regulator was also too small for the processor, and nothing on the board could be ordered for assembly.
 
-- **SDK tests**: 25 hardware-free tests covering command mapping, CLI bridge, and examples (`sdk/python/tests/`).
-- **Application compile**: `python -m py_compile application/main.py` verifies the FastAPI backend is syntactically valid.
-- **Docs link check**: `python scripts/check_docs_links.py` verifies all Markdown cross-references resolve.
-- **Conflict-marker check**: `rg "^(<<<<<<<|=======|>>>>>>>)" .` ensures no merge artifacts remain.
-- **Firmware build**: `pio run -e node1 -e node2` builds both node roles (requires PlatformIO).
+V2 answers each of these at the root:
 
-## Unverified Items
+- The firmware's pin map is compared with the copper of the board file on every commit, so the two cannot drift apart again.
+- The supply is sized from the data sheets, with the sum written next to the circuit.
+- Every part was chosen from assembly stock before the schematic was drawn.
+- A second radio for long distances opens up uses the first board could not serve, on the same command set.
 
-The following require hardware that may not be available in every environment:
+The full reasoning is in the [design specification](../hardware/v2/docs/design-spec.md).
 
-- USB serial command round-trip with physical dongles.
-- Two-dongle RF ACK traffic and `pair-test` validation.
-- WebSocket and BLE live packet event streaming.
-- NVS settings persistence across reboot cycles.
-- Optional token auth enforcement over HTTP, WebSocket, and BLE.
-- nRF24L01+ radio initialization on the production PCB.
-- Firmware browser dashboard rendering and control on the SoftAP.
+## Evidence
 
-These items are documented in the [Beta Validation](beta-validation.md) matrix and [Release Checklist](release-checklist.md).
-
-## Business Value
-
-This repository demonstrates:
-
-- **Full-stack embedded product delivery**: firmware, host tools, hardware source, manufacturing outputs, and documentation in one package.
-- **Multi-transport architecture**: one command protocol serving four transports without code duplication.
-- **Developer experience focus**: SDK, CLI, browser workbench, and examples that work without writing embedded code.
-- **Production readiness awareness**: validation checklists, support report infrastructure, and honest documentation of what has and has not been hardware-validated.
-- **Reproducible hardware**: KiCad source and Gerber/drill exports included for board fabrication.
+[Validation](validation.md) separates what has been proven in software from what still needs a built board.
