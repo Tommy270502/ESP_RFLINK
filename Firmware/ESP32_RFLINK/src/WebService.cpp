@@ -122,6 +122,12 @@ void WebService::broadcastRfPacket(const uint8_t* data, size_t len) {
   ws.broadcastTXT(msg);
 }
 
+void WebService::broadcastJson(const JsonDocument& doc) {
+  String msg;
+  serializeJson(doc, msg);
+  ws.broadcastTXT(msg);
+}
+
 void WebService::broadcastStatus() {
   JsonDocument req;
   JsonDocument res;

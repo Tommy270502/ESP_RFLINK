@@ -2,6 +2,7 @@
 #include "AppState.h"
 #include "BleService.h"
 #include "Config.h"
+#include "Utils.h"
 #include "WebService.h"
 
 BridgeService bridgeService;
@@ -18,6 +19,12 @@ void BridgeService::handleRfPacket(const uint8_t* data, size_t len) {
   if (rfCfg.bridgeRfToBle) {
     bleService.notifyRfPacket(data, len);
   }
+}
+
+void BridgeService::publishEvent(const JsonDocument& doc) {
+  sendJsonSerial(doc);
+  if (rfCfg.bridgeRfToWifi) webService.broadcastJson(doc);
+  if (rfCfg.bridgeRfToBle) bleService.notifyJson(doc);
 }
 
 void BridgeService::setRfToWifiEnabled(bool enabled) {

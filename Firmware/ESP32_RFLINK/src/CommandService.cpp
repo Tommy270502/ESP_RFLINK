@@ -2,6 +2,7 @@
 #include "Config.h"
 #include "AppState.h"
 #include "Utils.h"
+#include "LoraService.h"
 #include "RadioService.h"
 #include "BridgeService.h"
 #include "BleService.h"
@@ -81,6 +82,11 @@ static void fillStatus(JsonObject data) {
   JsonObject radio = data["radio"].to<JsonObject>();
   radioService.fillConfig(radio);
 
+  data["board"] = Board::NAME;
+  JsonObject lora = data["lora"].to<JsonObject>();
+  loraService.fillConfig(lora);
+  loraService.fillStats(lora["stats"].to<JsonObject>());
+
   JsonObject wifi = data["wifi"].to<JsonObject>();
   fillWifiStatus(wifi);
 
@@ -144,6 +150,15 @@ static void fillCapabilities(JsonObject data) {
   radio["channel_min"] = 0;
   radio["channel_max"] = 125;
 
+  data["board"] = Board::NAME;
+  JsonObject lora = data["lora"].to<JsonObject>();
+  lora["supported"] = BOARD_HAS_LORA != 0;
+  if (BOARD_HAS_LORA) {
+    lora["payload_max"] = Config::LORA_PAYLOAD_MAX;
+    lora["frequency_min_mhz"] = 803;
+    lora["frequency_max_mhz"] = 930;
+  }
+
   JsonArray commands = data["commands"].to<JsonArray>();
   commands.add("ping");
   commands.add("protocol");
@@ -169,6 +184,12 @@ static void fillCapabilities(JsonObject data) {
   commands.add("rf_profiles");
   commands.add("rf_apply_profile");
   commands.add("event_log");
+  if (BOARD_HAS_LORA) {
+    commands.add("lora_get_config");
+    commands.add("lora_config");
+    commands.add("lora_send");
+    commands.add("lora_listen");
+  }
 }
 
 static bool readStringArg(JsonDocument& req, const char* key, String& out) {
@@ -445,6 +466,9 @@ static void fillSelfTest(JsonObject data) {
   data["uptime_ms"] = millis();
   data["radio_initialized"] = rfCfg.initialized;
   data["radio_chip_connected"] = radioService.isChipConnected();
+  data["board"] = Board::NAME;
+  data["lora_supported"] = BOARD_HAS_LORA != 0;
+  data["lora_available"] = loraService.available();
   data["wifi_ap_mode"] = WiFi.getMode() == WIFI_AP || WiFi.getMode() == WIFI_AP_STA;
   data["wifi_ap_ip"] = WiFi.softAPIP().toString();
   data["wifi_clients"] = WiFi.softAPgetStationNum();
@@ -694,6 +718,109 @@ static void handleIdentify(JsonDocument& res) {
   fillIdentity(data);
 }
 
+// --- LoRa -----------------------------------------------------------------
+static bool loraMissing(JsonDocument& res, const char* cmd) {
+  if (loraService.available()) return false;
+  if (BOARD_HAS_LORA) commandService.makeError(res, cmd, "radio_not_initialized", "LoRa radio not initialized");
+  else commandService.makeError(res, cmd, "not_supported", "this board has no LoRa radio");
+  return true;
+}
+
+static void handleLoraConfig(JsonDocument& req, JsonDocument& res) {
+  static const char* cmd = "lora_config";
+  if (loraMissing(res, cmd)) return;
+  for (const char* key : {"frequency_mhz", "bandwidth_khz"}) {
+    if (!req[key].isNull() && !req[key].is<float>()) {
+      commandService.makeError(res, cmd, "invalid_arg", "frequency_mhz and bandwidth_khz must be numbers");
+      return;
+    }
+  }
+  for (const char* key : {"spreading_factor", "coding_rate", "power_dbm", "sync_word"}) {
+    if (!req[key].isNull() && !req[key].is<int>()) {
+      commandService.makeError(res, cmd, "invalid_arg", "spreading_factor, coding_rate, power_dbm and sync_word must be whole numbers");
+      return;
+    }
+  }
+  const int sf = req["spreading_factor"] | static_cast<int>(loraCfg.spreadingFactor);
+  const int cr = req["coding_rate"] | static_cast<int>(loraCfg.codingRate);
+  const int power = req["power_dbm"] | static_cast<int>(loraCfg.powerDbm);
+  const int sync = req["sync_word"] | static_cast<int>(loraCfg.syncWord);
+  if (sf < 0 || sf > 255 || cr < 0 || cr > 255 || power < -128 || power > 127 || sync < 0 || sync > 255) {
+    commandService.makeError(res, cmd, "invalid_arg", "LoRa setting out of range");
+    return;
+  }
+  LoraConfig next = loraCfg;
+  next.frequencyMhz = req["frequency_mhz"] | loraCfg.frequencyMhz;
+  next.bandwidthKhz = req["bandwidth_khz"] | loraCfg.bandwidthKhz;
+  next.spreadingFactor = sf;
+  next.codingRate = cr;
+  next.powerDbm = power;
+  next.syncWord = sync;
+  if (const char* problem = LoraService::validate(next)) {
+    commandService.makeError(res, cmd, "invalid_arg", problem);
+    return;
+  }
+  if (!loraService.apply(next)) {
+    commandService.makeError(res, cmd, "radio_busy", "LoRa radio did not take the settings; retry after the current packet");
+    return;
+  }
+  settingsService.markDirty();
+  loraService.fillConfig(commandService.makeOk(res, cmd));
+}
+
+static void handleLoraSend(JsonDocument& req, JsonDocument& res) {
+  static const char* cmd = "lora_send";
+  if (loraMissing(res, cmd)) return;
+  String hex;
+  if (!readStringArg(req, "hex", hex)) {
+    commandService.makeError(res, cmd, "missing_arg", "hex payload is required");
+    return;
+  }
+  if (hex.startsWith("0x") || hex.startsWith("0X")) hex = hex.substring(2);
+  if (hex.length() == 0) {
+    commandService.makeError(res, cmd, "empty_payload", "payload must not be empty");
+    return;
+  }
+  if (hex.length() / 2 > Config::LORA_PAYLOAD_MAX) {
+    commandService.makeError(res, cmd, "payload_too_large", "payload must be 200 bytes or less");
+    return;
+  }
+  uint8_t payload[Config::LORA_PAYLOAD_MAX];
+  size_t len = 0;
+  if (hex.length() % 2 != 0 || !hexToBytes(hex, payload, len, sizeof(payload))) {
+    commandService.makeError(res, cmd, "invalid_hex", "hex payload must be an even number of hex characters");
+    return;
+  }
+  switch (loraService.send(payload, len)) {
+    case LoraSendResult::Started: break;
+    case LoraSendResult::Busy:
+      commandService.makeError(res, cmd, "radio_busy", "previous LoRa packet is still being sent");
+      return;
+    default:
+      commandService.makeError(res, cmd, "lora_send_failed", "LoRa send could not start");
+      return;
+  }
+  JsonObject data = commandService.makeOk(res, cmd);
+  data["started"] = true;
+  data["len"] = len;
+  data["airtime_ms"] = loraService.airtimeMs(len);
+}
+
+static void handleLoraListen(JsonDocument& req, JsonDocument& res) {
+  static const char* cmd = "lora_listen";
+  if (loraMissing(res, cmd)) return;
+  if (!req["enable"].isNull() && !req["enable"].is<bool>()) {
+    commandService.makeError(res, cmd, "invalid_arg", "enable must be true or false");
+    return;
+  }
+  if (!loraService.setListening(req["enable"] | true)) {
+    commandService.makeError(res, cmd, "radio_not_initialized", "LoRa radio did not respond");
+    return;
+  }
+  settingsService.markDirty();
+  commandService.makeOk(res, cmd)["listening"] = loraCfg.listening;
+}
+
 static bool authExempt(const char* cmd) {
   return strcmp(cmd, "ping") == 0 || strcmp(cmd, "protocol") == 0 || strcmp(cmd, "capabilities") == 0;
 }
@@ -858,6 +985,20 @@ void CommandService::handle(JsonDocument& req, JsonDocument& res, CommandTranspo
     JsonObject data = makeOk(res, cmd);
     data["profile"] = match->name;
     radioService.fillConfig(data);
+  }
+  else if (strcmp(cmd, "lora_get_config") == 0) {
+    JsonObject data = makeOk(res, cmd);
+    loraService.fillConfig(data);
+    loraService.fillStats(data["stats"].to<JsonObject>());
+  }
+  else if (strcmp(cmd, "lora_config") == 0) {
+    handleLoraConfig(req, res);
+  }
+  else if (strcmp(cmd, "lora_send") == 0) {
+    handleLoraSend(req, res);
+  }
+  else if (strcmp(cmd, "lora_listen") == 0) {
+    handleLoraListen(req, res);
   }
   else if (strcmp(cmd, "event_log") == 0) {
     JsonObject data = makeOk(res, cmd);

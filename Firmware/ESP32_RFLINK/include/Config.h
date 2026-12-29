@@ -1,5 +1,6 @@
 #pragma once
 #include <Arduino.h>
+#include "Board.h"
 
 #ifndef RF_DEFAULT_RX_ADDR
 #define RF_DEFAULT_RX_ADDR "NODE1"
@@ -44,19 +45,16 @@
 static constexpr uint8_t SETTINGS_SCHEMA_VERSION = 1;
 
 namespace Config {
-  // Adjust these GPIOs for the final PCB routing.
-  static constexpr uint8_t PIN_NRF_CE   = 45;
-  static constexpr uint8_t PIN_NRF_CSN  = 15;
-  static constexpr uint8_t PIN_NRF_SCK  = 14;
-  static constexpr uint8_t PIN_NRF_MOSI = 13;
-  static constexpr uint8_t PIN_NRF_MISO = 12;
-  static constexpr uint8_t PIN_NRF_IRQ = 18;
-  static constexpr uint8_t PIN_LED_Rx   = 16;
-  static constexpr uint8_t PIN_LED_Tx   = 17;
-  static constexpr uint8_t PIN_LED      = PIN_LED_Tx;
+  // Pins come from the board profile in Board.h.
+  static constexpr uint8_t PIN_NRF_CE   = Board::PIN_NRF_CE;
+  static constexpr uint8_t PIN_NRF_CSN  = Board::PIN_NRF_CSN;
+  static constexpr uint8_t PIN_NRF_SCK  = Board::PIN_NRF_SCK;
+  static constexpr uint8_t PIN_NRF_MOSI = Board::PIN_NRF_MOSI;
+  static constexpr uint8_t PIN_NRF_MISO = Board::PIN_NRF_MISO;
+  static constexpr uint8_t PIN_LED      = Board::PIN_LED_STATUS;
 
-  static constexpr const char* FW_VERSION = "0.1.0-v1";
-  static constexpr const char* PROTOCOL_VERSION = "1.1";
+  static constexpr const char* FW_VERSION = "0.2.0-v2";
+  static constexpr const char* PROTOCOL_VERSION = "1.2";
   static constexpr const char* DEVICE_ROLE_NAME = DEVICE_ROLE;
   static constexpr const char* AP_SSID    = WIFI_AP_SSID;
   static constexpr const char* AP_PASS    = WIFI_AP_PASS;
@@ -68,6 +66,8 @@ namespace Config {
 
   static constexpr size_t SERIAL_MAX_LINE_LENGTH = 512;
   static constexpr size_t RF_PAYLOAD_MAX = 32;
+  // Longest LoRa payload that still fits as hex into one 512 character command line.
+  static constexpr size_t LORA_PAYLOAD_MAX = 200;
   static constexpr uint8_t RF_ADDRESS_WIDTH = 5;
   static constexpr uint8_t RF_MAX_PACKETS_PER_POLL = 4;
   static constexpr size_t BLE_MAX_LINE_LENGTH = 512;

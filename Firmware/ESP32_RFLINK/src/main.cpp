@@ -3,7 +3,9 @@
 #include <ArduinoJson.h>
 #include "Config.h"
 #include "Utils.h"
+#include "LoraService.h"
 #include "RadioService.h"
+#include "StatusLeds.h"
 #include "SettingsService.h"
 #include "BridgeService.h"
 #include "BleService.h"
@@ -28,6 +30,8 @@ static void emitBootMessage(bool rfOk) {
   data["uptime_ms"] = millis();
   data["radio_initialized"] = rfOk;
   data["radio_chip_connected"] = radioService.isChipConnected();
+  data["board"] = Board::NAME;
+  data["lora_available"] = loraService.available();
   data["ap_ssid"] = settingsService.apSsid();
   data["ap_ip"] = WiFi.softAPIP().toString();
   data["ble_enabled"] = bleService.enabled();
@@ -38,8 +42,7 @@ static void emitBootMessage(bool rfOk) {
 }
 
 void setup() {
-  pinMode(Config::PIN_LED, OUTPUT);
-  digitalWrite(Config::PIN_LED, LOW);
+  statusLeds.begin();
 
   Serial.begin(115200);
   delay(500);
@@ -47,6 +50,7 @@ void setup() {
   settingsService.begin();
   bool rfOk = radioService.begin();
   radioService.setPacketCallback(onRfPacket);
+  loraService.begin();
 
   bridgeService.begin();
   webService.begin();
@@ -54,14 +58,16 @@ void setup() {
   emitBootMessage(rfOk);
   eventLog.add("boot", rfOk ? "ok" : "radio init failed");
 
-  digitalWrite(Config::PIN_LED, HIGH);
+  statusLeds.ready(true);
 }
 
 void loop() {
   commandService.pollSerial();
   radioService.poll();
+  loraService.poll();
   webService.poll();
   bleService.poll();
+  statusLeds.poll();
 
   static uint32_t lastStatus = 0;
   if (millis() - lastStatus > 5000) {

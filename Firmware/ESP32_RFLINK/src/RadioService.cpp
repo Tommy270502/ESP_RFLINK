@@ -1,6 +1,7 @@
 #include "RadioService.h"
 #include "Config.h"
 #include "AppState.h"
+#include "StatusLeds.h"
 #include "Utils.h"
 #include <SPI.h>
 #include <RF24.h>
@@ -69,6 +70,7 @@ bool RadioService::applyConfig() {
 bool RadioService::send(const uint8_t* data, size_t len, bool requireAck) {
   if (!rfCfg.initialized || len == 0 || len > Config::RF_PAYLOAD_MAX) return false;
 
+  statusLeds.tx();
   bool resumeListening = rfCfg.listening;
   radio.stopListening();
   delayMicroseconds(150);
@@ -197,6 +199,7 @@ void RadioService::poll() {
     radio.read(payload, len);
     packetsRead++;
     stats.rfRx++;
+    statusLeds.rx();
     stats.lastPacketMs = millis();
     stats.lastPacketLen = len;
 

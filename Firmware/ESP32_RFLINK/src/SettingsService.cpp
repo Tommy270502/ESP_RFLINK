@@ -2,6 +2,7 @@
 #include "AppState.h"
 #include "BridgeService.h"
 #include "Config.h"
+#include "LoraService.h"
 #include "RadioService.h"
 #include "Utils.h"
 #include <Preferences.h>
@@ -43,6 +44,16 @@ void SettingsService::begin() {
     rfCfg.bridgeRfToWifi = prefs.getBool("br_wifi", rfCfg.bridgeRfToWifi);
     rfCfg.bridgeRfToBle = prefs.getBool("br_ble", rfCfg.bridgeRfToBle);
 
+    LoraConfig lora;
+    lora.frequencyMhz = prefs.getFloat("lo_freq", lora.frequencyMhz);
+    lora.bandwidthKhz = prefs.getFloat("lo_bw", lora.bandwidthKhz);
+    lora.spreadingFactor = prefs.getUChar("lo_sf", lora.spreadingFactor);
+    lora.codingRate = prefs.getUChar("lo_cr", lora.codingRate);
+    lora.powerDbm = prefs.getChar("lo_pwr", lora.powerDbm);
+    lora.syncWord = prefs.getUChar("lo_sync", lora.syncWord);
+    lora.listening = prefs.getBool("lo_rx", lora.listening);
+    if (LoraService::validate(lora) == nullptr) loraCfg = lora;
+
     uint8_t address[Config::RF_ADDRESS_WIDTH];
     size_t addressLen = 0;
     String rxHex = prefs.getString("rx_hex", "");
@@ -67,6 +78,7 @@ void SettingsService::applyDefaults() {
   currentAuthToken = "";
   currentAuthRequired = false;
 
+  loraCfg = LoraConfig();
   rfCfg.channel = 76;
   rfCfg.datarate = RF24_1MBPS;
   rfCfg.power = RF24_PA_LOW;
@@ -116,6 +128,13 @@ bool SettingsService::save() {
   prefs.putBool("rf_ack", rfCfg.autoAck);
   prefs.putString("rx_hex", bytesToHex(rx, sizeof(rx)));
   prefs.putString("tx_hex", bytesToHex(tx, sizeof(tx)));
+  prefs.putFloat("lo_freq", loraCfg.frequencyMhz);
+  prefs.putFloat("lo_bw", loraCfg.bandwidthKhz);
+  prefs.putUChar("lo_sf", loraCfg.spreadingFactor);
+  prefs.putUChar("lo_cr", loraCfg.codingRate);
+  prefs.putChar("lo_pwr", loraCfg.powerDbm);
+  prefs.putUChar("lo_sync", loraCfg.syncWord);
+  prefs.putBool("lo_rx", loraCfg.listening);
   prefs.putBool("br_wifi", rfCfg.bridgeRfToWifi);
   prefs.putBool("br_ble", rfCfg.bridgeRfToBle);
   prefs.end();
